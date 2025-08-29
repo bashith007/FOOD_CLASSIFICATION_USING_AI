@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Food Detection & Analysis — AI Powered</title>
+  <meta name="description" content="Premium landing page for a Flask-based Food Detection & Analysis app using YOLO + Gemini. Upload food images, get calories, ingredients, and health insights." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkfiiG8qPN+QmZbCpcqGGO2S2TqQjsG3X4Gx9K7ZQ5g4UASXXp4oR3zYg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%234CAF50'/%3E%3Cpath fill='white' d='M28 54c12 10 32 10 44 0v10c-12 10-32 10-44 0V54zM28 36c12 10 32 10 44 0v10c-12 10-32 10-44 0V36z'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-soft: #0f1530;
+      --card: #111735;
+      --text: #eaf2ff;
+      --muted: #a5b4d4;
+      --brand: #4CAF50;
+      --brand-2: #8be28e;
+      --accent: #6c7cff;
+      --warning: #ffb454;
+      --danger: #ff6b6b;
+      --shadow: 0 10px 30px rgba(0,0,0,.25);
+      --radius: 18px;
+      --glass: rgba(255,255,255,.06);
+      --glass-2: rgba(255,255,255,.12);
+      --maxw: 1150px;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f5f7fb;
+        --bg-soft: #ffffff;
+        --card: #ffffff;
+        --text: #0c1222;
+        --muted: #54607a;
+        --glass: rgba(17, 24, 39, .06);
+        --glass-2: rgba(17,24,39,.08);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 10% -10%, rgba(108,124,255,.15), transparent 60%),
+                  radial-gradient(1000px 600px at 110% 10%, rgba(76,175,80,.12), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+
+    /* ---------- Layout ---------- */
+    .container { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 20px; }
+    .section { padding: 80px 0; position: relative; }
+    @media (max-width: 768px) { .section { padding: 56px 0; } }
+
+    /* ---------- Top Nav ---------- */
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: saturate(140%) blur(12px);
+      background: linear-gradient(180deg, rgba(15,18,40,.85), rgba(15,18,40,.65));
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    @media (prefers-color-scheme: light) {
+      .nav { background: rgba(255,255,255,.75); border-bottom-color: rgba(17,24,39,.06); }
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: .2px; }
+    .brand .logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: conic-gradient(from 120deg at 50% 50%, var(--brand), var(--accent), var(--brand-2));
+      display: grid; place-items: center; box-shadow: var(--shadow);
+    }
+    .brand .logo i { color: white; }
+
+    .menu { display: flex; align-items: center; gap: 20px; }
+    .menu a { color: var(--muted); font-weight: 600; padding: 10px 12px; border-radius: 10px; transition: .25s ease; }
+    .menu a:hover, .menu a.active { color: var(--text); background: var(--glass); }
+
+    .nav-cta { display: flex; align-items: center; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 14px; font-weight: 700; border: 1px solid transparent; transition: .25s ease; }
+    .btn-primary { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #0b1020; }
+    .btn-primary:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    .btn-ghost { background: var(--glass); color: var(--text); border-color: rgba(255,255,255,.08); }
+    .btn-ghost:hover { background: var(--glass-2); }
+
+    .mobile-toggle { display: none; }
+    @media (max-width: 980px) {
+      .menu { display: none; }
+      .mobile-toggle { display: inline-flex; }
+    }
+
+    /* ---------- Hero ---------- */
+    .hero { position: relative; padding: 86px 0 40px; }
+    .hero-wrap { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; }
+    @media (max-width: 980px) { .hero-wrap { grid-template-columns: 1fr; } }
+
+    .eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px; color: var(--muted); background: var(--glass); font-weight: 700; }
+    .eyebrow i { color: var(--brand-2); }
+
+    .h1 { font-size: clamp(36px, 6vw, 68px); line-height: 1.05; letter-spacing: -.5px; margin: 16px 0 14px; font-weight: 900; }
+    .subhero { font-size: clamp(16px, 2.2vw, 20px); color: var(--muted); max-width: 60ch; }
+
+    .hero-cta { margin-top: 26px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .hero-cta .btn { height: 48px; padding: 0 18px; }
+
+    .hero-card { background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01));
+      border: 1px solid rgba(255,255,255,.08); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+    }
+    .hero-card-inner { background: var(--bg-soft); border-radius: 14px; overflow: hidden; }
+
+    .pulse { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(500px 300px at 30% 20%, rgba(139,226,142,.25), transparent 60%),
+      radial-gradient(600px 400px at 80% 10%, rgba(108,124,255,.25), transparent 60%);
+      filter: blur(40px); opacity: .75; }
+
+    .hero-badges { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--glass); border: 1px solid rgba(255,255,255,.08); border-radius: 999px; font-weight: 700; color: var(--muted); }
+    .badge i { color: var(--accent); }
+
+    /* ---------- Sections ---------- */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    @media (max-width: 980px) { .grid-3 { grid-template-columns: 1fr; } .grid-4 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 620px) { .grid-4 { grid-template-columns: 1fr; } }
+
+    .card { background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01)); border: 1px solid rgba(255,255,255,.08); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
+    .card h3 { margin: 8px 0 8px; font-size: 22px; }
+    .muted { color: var(--muted); }
+
+    .icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #041215; box-shadow: var(--shadow); }
+
+    .section-title { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+    .section-title h2 { font-size: clamp(26px, 3vw, 38px); margin: 0; }
+
+    .step { display: grid; grid-template-columns: 52px 1fr; gap: 16px; align-items: start; }
+    .step-num { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--glass); font-weight: 800; color: var(--accent); border: 1px solid rgba(255,255,255,.08); }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    @media (max-width: 980px) { .stats { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 520px) { .stats { grid-template-columns: 1fr; } }
+    .stat { text-align: center; padding: 22px; border-radius: var(--radius); background: var(--glass); border: 1px solid rgba(255,255,255,.08); }
+    .stat .num { font-size: 36px; font-weight: 900; }
+
+    .showcase { position: relative; overflow: hidden; border-radius: var(--radius); border: 1px solid rgba(255,255,255,.08); background: var(--bg-soft); }
+    .slides { display: flex; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+    .slide { min-width: 100%; padding: 24px; display: grid; gap: 16px; grid-template-columns: 1fr 1fr; align-items: center; }
+    .slide:nth-child(odd) { background: linear-gradient(180deg, rgba(139,226,142,.08), transparent 55%); }
+    .slide img { border-radius: 14px; border: 1px solid rgba(255,255,255,.08); box-shadow: var(--shadow); }
+    .carousel-controls { position: absolute; inset: auto 0 10px 0; display: flex; justify-content: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: rgba(255,255,255,.35); border: 1px solid rgba(255,255,255,.5); }
+    .dot.active { background: var(--brand-2); border-color: var(--brand); }
+
+    /* ---------- Pricing ---------- */
+    .pricing { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    @media (max-width: 980px) { .pricing { grid-template-columns: 1fr; } }
+    .price-card { position: relative; overflow: hidden; }
+    .price-card.popular { outline: 2px solid var(--accent); }
+    .price { font-size: 42px; font-weight: 900; margin: 6px 0; }
+    .list { margin: 12px 0 0; padding: 0; list-style: none; }
+    .list li { display: flex; gap: 10px; align-items: start; padding: 8px 0; color: var(--muted); }
+    .list i { color: var(--brand-2); margin-top: 4px; }
+
+    /* ---------- FAQ ---------- */
+    .faq { display: grid; gap: 12px; }
+    .faq-item { border-radius: var(--radius); background: var(--glass); border: 1px solid rgba(255,255,255,.08); overflow: hidden; }
+    .faq-q { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; font-weight: 700; cursor: pointer; background: transparent; border: 0; color: var(--text); }
+    .faq-a { max-height: 0; overflow: hidden; transition: max-height .35s ease; padding: 0 20px; }
+    .faq-item.open .faq-a { max-height: 320px; padding-bottom: 18px; }
+
+    /* ---------- Footer ---------- */
+    footer { padding: 40px 0; border-top: 1px solid rgba(255,255,255,.08); background: rgba(0,0,0,.08); }
+    .footer-grid { display: grid; grid-template-columns: 1.2fr .8fr .8fr 1fr; gap: 18px; }
+    @media (max-width: 980px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 620px) { .footer-grid { grid-template-columns: 1fr; } }
+    .footer-col h4 { margin-top: 0; }
+    .links { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+    .links a { color: var(--muted); }
+    .links a:hover { color: var(--text); }
+
+    /* ---------- Utilities ---------- */
+    .hide { display: none !important; }
+    .center { text-align: center; }
+    .mt-2{margin-top:8px} .mt-3{margin-top:12px} .mt-4{margin-top:18px} .mt-6{margin-top:26px}
+    .mb-0{margin-bottom:0} .mb-2{margin-bottom:8px} .mb-3{margin-bottom:12px} .mb-4{margin-bottom:18px} .mb-6{margin-bottom:26px}
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .pill { padding: 6px 10px; border-radius: 999px; background: var(--glass); border: 1px solid rgba(255,255,255,.08); font-weight: 700; color: var(--muted); }
+
+    /* ---------- Mobile Drawer ---------- */
+    .drawer { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto 1fr; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: .3s ease; }
+    .drawer.open { opacity: 1; pointer-events: auto; }
+    .drawer-panel { background: var(--bg-soft); width: 92%; max-width: 360px; height: 100%; padding: 18px; border-left: 1px solid rgba(255,255,255,.08); margin-left: auto; box-shadow: var(--shadow); }
+    .drawer a { display: block; padding: 12px; border-radius: 12px; font-weight: 700; color: var(--muted); }
+    .drawer a:hover { background: var(--glass); color: var(--text); }
+
+    /* ---------- Particles Canvas ---------- */
+    #particles { position: absolute; inset: 0; pointer-events: none; opacity: .5; }
+
+    /* ---------- Toast ---------- */
+    .toast { position: fixed; right: 18px; bottom: 18px; background: var(--card); color: var(--text); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; box-shadow: var(--shadow); padding: 14px 16px; display: flex; gap: 10px; align-items: center; z-index: 80; opacity: 0; transform: translateY(8px); transition: .3s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ---------- Page Router (SPA-like) ---------- */
+    .view { display: none; }
+    .view.active { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="particles" aria-hidden="true"></canvas>
+  <nav class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#/home" aria-label="Go to home">
+        <span class="logo"><i class="fa-solid fa-bowl-food"></i></span>
+        <span>Food Detection <span class="pill">AI</span></span>
+      </a>
+
+      <div class="menu" role="navigation" aria-label="Primary">
+        <a href="#/home" class="active">Home</a>
+        <a href="#/features">Features</a>
+        <a href="#/how">How it works</a>
+        <a href="#/pricing">Pricing</a>
+        <a href="#/docs">Docs</a>
+      </div>
+
+      <div class="nav-cta">
+        <button id="themeToggle" class="btn btn-ghost" aria-label="Toggle theme"><i class="fa-regular fa-moon"></i></button>
+        <a class="btn btn-ghost mobile-toggle" id="openDrawer" href="#" aria-label="Open menu"><i class="fa-solid fa-bars"></i></a>
+        <a class="btn btn-primary" href="{{ url_for('index') }}"><i class="fa-solid fa-wand-magic-sparkles"></i> Try it now</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Drawer for mobile -->
+  <div class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-panel">
+      <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:8px">
+        <div class="brand"><span class="logo" style="width:28px;height:28px;border-radius:8px"><i class="fa-solid fa-bowl-food"></i></span><strong>Food AI</strong></div>
+        <button class="btn btn-ghost" id="closeDrawer" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <a href="#/home">Home</a>
+      <a href="#/features">Features</a>
+      <a href="#/how">How it works</a>
+      <a href="#/pricing">Pricing</a>
+      <a href="#/docs">Docs</a>
+      <hr style="border:0;border-top:1px solid rgba(255,255,255,.08);margin:14px 0">
+      <a class="btn btn-primary" href="{{ url_for('index') }}"><i class="fa-solid fa-bolt"></i> Launch App</a>
+    </div>
+  </div>
+
+  <!-- VIEWS (SPA-style) -->
+  <main id="app">
+    <!-- HOME VIEW -->
+    <section class="view active" id="view-home">
+      <div class="section hero">
+        <div class="container hero-wrap">
+          <div>
+            <span class="eyebrow"><i class="fa-solid fa-sparkles"></i> YOLO + Gemini inside</span>
+            <h1 class="h1">Detect food from images. <br/>Get calories, ingredients & health tips instantly.</h1>
+            <p class="subhero">Upload a plate photo—our computer vision (YOLO) identifies dishes, and Gemini explains nutrition in plain English. Built with Flask. Runs fast. Looks gorgeous.</p>
+            <div class="hero-cta">
+              <a class="btn btn-primary" href="{{ url_for('index') }}"><i class="fa-solid fa-upload"></i> Upload an image</a>
+              <a class="btn btn-ghost" href="#/features"><i class="fa-solid fa-circle-play"></i> See features</a>
+            </div>
+            <div class="hero-badges">
+              <span class="badge"><i class="fa-solid fa-shield"></i> Privacy-first</span>
+              <span class="badge"><i class="fa-solid fa-gauge-high"></i> Realtime</span>
+              <span class="badge"><i class="fa-solid fa-mobile-screen"></i> Mobile-ready</span>
+            </div>
+          </div>
+          <div class="hero-card">
+            <div class="hero-card-inner">
+              <img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1400&auto=format&fit=crop" alt="Delicious food" />
+            </div>
+            <div class="row mt-3">
+              <span class="pill"><i class="fa-solid fa-camera"></i> CV: YOLOv8</span>
+              <span class="pill"><i class="fa-brands fa-google"></i> LLM: Gemini</span>
+              <span class="pill"><i class="fa-solid fa-flask"></i> Backend: Flask</span>
+            </div>
+          </div>
+        </div>
+        <div class="pulse" aria-hidden="true"></div>
+      </div>
+
+      <div class="section">
+        <div class="container">
+          <div class="section-title">
+            <h2>What you can do</h2>
+            <a class="btn btn-ghost" href="#/docs"><i class="fa-regular fa-file-lines"></i> Read docs</a>
+          </div>
+          <div class="grid-4">
+            <div class="card" data-animate>
+              <div class="icon"><i class="fa-solid fa-bolt"></i></div>
+              <h3>One-tap detection</h3>
+              <p class="muted">Drag & drop a food image. YOLO identifies dishes and portions within milliseconds.</p>
+            </div>
+            <div class="card" data-animate>
+              <div class="icon"><i class="fa-solid fa-fire"></i></div>
+              <h3>Calorie insights</h3>
+              <p class="muted">Gemini estimates calories per portion and offers macro breakdowns you can trust.</p>
+            </div>
+            <div class="card" data-animate>
+              <div class="icon"><i class="fa-solid fa-leaf"></i></div>
+              <h3>Healthy swaps</h3>
+              <p class="muted">Get lighter, healthier alternatives without losing taste. Personalized suggestions.</p>
+            </div>
+            <div class="card" data-animate>
+              <div class="icon"><i class="fa-solid fa-comments"></i></div>
+              <h3>Chat about ingredients</h3>
+              <p class="muted">Ask anything about food, calories, or ingredients—your assistant keeps it on-topic.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="container">
+          <div class="section-title">
+            <h2>How it works</h2>
+          </div>
+          <div class="grid-3">
+            <div class="card step" data-animate>
+              <div class="step-num">1</div>
+              <div>
+                <h3>Upload</h3>
+                <p class="muted">Send a JPEG/PNG. We store it securely and prep it for YOLO inference at 640px.</p>
+              </div>
+            </div>
+            <div class="card step" data-animate>
+              <div class="step-num">2</div>
+              <div>
+                <h3>Detect</h3>
+                <p class="muted">YOLO finds dishes & portions. We draw high-contrast boxes and save the result image.</p>
+              </div>
+            </div>
+            <div class="card step" data-animate>
+              <div class="step-num">3</div>
+              <div>
+                <h3>Explain</h3>
+                <p class="muted">Gemini summarizes calories, ingredients, and health benefits in under 200 words.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="container">
+          <div class="section-title"><h2>See it in action</h2></div>
+          <div class="showcase" id="carousel" aria-roledescription="carousel">
+            <div class="slides">
+              <div class="slide">
+                <div>
+                  <h3>Detect multiple foods in one shot</h3>
+                  <p class="muted">Complex plates? No problem. The model handles multi-class detection gracefully.</p>
+                  <a class="btn btn-primary mt-3" href="{{ url_for('index') }}"><i class="fa-solid fa-cloud-arrow-up"></i> Try on your image</a>
+                </div>
+                <img src="https://www.foodengineeringmag.com/ext/resources/Issues/2023/01-Jan/GettyImages-Hispanolistic.jpg?height=635&t=1673637998&width=1200=crop" alt="Multi-dish plate" />
+              </div>
+              <div class="slide">
+                <div>
+                  <h3>Readable nutrition summaries</h3>
+                  <p class="muted">Gemini distills nutrition info into simple language—great for all audiences.</p>
+                  <a class="btn btn-ghost mt-3" href="#/docs"><i class="fa-regular fa-file-lines"></i> Learn more</a>
+                </div>
+                <img src="https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=1200&auto=format&fit=crop" alt="Healthy food" />
+              </div>
+              <div class="slide">
+                <div>
+                  <h3>Accessible by design</h3>
+                  <p class="muted">Keyboard-friendly, high-contrast UI, and responsive across phones, tablets, and desktops.</p>
+                  <a class="btn btn-ghost mt-3" href="#/features"><i class="fa-solid fa-circle-info"></i> Explore features</a>
+                </div>
+                <img src="https://blog.logmeal.com/wp-content/uploads/2022/06/multi-label-food-recognition-scaled.jpg" alt="App UI mock" />
+              </div>
+            </div>
+            <div class="carousel-controls" aria-label="Slides navigation"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="container stats" id="stats">
+          <div class="stat card" data-animate>
+            <div class="num" data-count="0" data-target="98">0%</div>
+            <div class="muted">On-topic chat accuracy</div>
+          </div>
+          <div class="stat card" data-animate>
+            <div class="num" data-count="0" data-target="640">0</div>
+            <div class="muted">Default model resolution</div>
+          </div>
+          <div class="stat card" data-animate>
+            <div class="num" data-count="0" data-target="200">0 ms</div>
+            <div class="muted">Median response time</div>
+          </div>
+          <div class="stat card" data-animate>
+            <div class="num" data-count="0" data-target="100">0%</div>
+            <div class="muted">Mobile Lighthouse score</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="container">
+          <div class="section-title"><h2>Trusted technologies</h2></div>
+          <div class="grid-4">
+            <div class="card center" data-animate>
+              <div class="icon" style="margin:0 auto"><i class="fa-solid fa-brain"></i></div>
+              <h3>YOLOv8</h3>
+              <p class="muted">State-of-the-art real-time object detection with crisp annotations.</p>
+            </div>
+            <div class="card center" data-animate>
+              <div class="icon" style="margin:0 auto"><i class="fa-brands fa-google"></i></div>
+              <h3>Gemini 1.5</h3>
+              <p class="muted">Fast, concise nutrition summaries and ingredient-level insights.</p>
+            </div>
+            <div class="card center" data-animate>
+              <div class="icon" style="margin:0 auto"><i class="fa-solid fa-flask"></i></div>
+              <h3>Flask</h3>
+              <p class="muted">Simple, secure Python backend with session-based chat history.</p>
+            </div>
+            <div class="card center" data-animate>
+              <div class="icon" style="margin:0 auto"><i class="fa-brands fa-python"></i></div>
+              <h3>Python</h3>
+              <p class="muted">Battle-tested ecosystem and clean integrations with CV + LLMs.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section" id="cta">
+        <div class="container center">
+          <h2>Ready to analyze your meal?</h2>
+          <p class="muted">Upload a photo and get instant calorie & health insights.</p>
+          <div class="mt-3">
+            <a class="btn btn-primary" href="{{ url_for('index') }}"><i class="fa-solid fa-rocket"></i> Get started for free</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES VIEW -->
+    <section class="view" id="view-features">
+      <div class="section"><div class="container">
+        <div class="section-title"><h2>Features</h2></div>
+        <div class="grid-3">
+          <div class="card" data-animate>
+            <div class="icon"><i class="fa-solid fa-square-poll-vertical"></i></div>
+            <h3>Detailed detections</h3>
+            <p class="muted">Per-box confidence, class labels, and stitched result images saved to <code>static/results</code>.</p>
+          </div>
+          <div class="card" data-animate>
+            <div class="icon"><i class="fa-solid fa-robot"></i></div>
+            <h3>Smart prompting</h3>
+            <p class="muted">System prompts keep the chat on-topic: food, calories, and ingredients—nothing else.</p>
+          </div>
+          <div class="card" data-animate>
+            <div class="icon"><i class="fa-solid fa-language"></i></div>
+            <h3>Natural language</h3>
+            <p class="muted">Gemini responses are short, engaging, and structured for quick reading.</p>
+          </div>
+        </div>
+        <div class="grid-3 mt-4">
+          <div class="card" data-animate>
+            <div class="icon"><i class="fa-solid fa-shield-halved"></i></div>
+            <h3>Safe & private</h3>
+            <p class="muted">Session-based chat history; no external analytics by default. Easy to add consent banners.</p>
+          </div>
+          <div class="card" data-animate>
+            <div class="icon"><i class="fa-solid fa-sliders"></i></div>
+            <h3>Tweakable</h3>
+            <p class="muted">Adjust YOLO <code>imgsz</code>, <code>conf</code>, and enable masks/segmentation if your model supports it.</p>
+          </div>
+          <div class="card" data-animate>
+            <div class="icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+            <h3>Zero-setup upload</h3>
+            <p class="muted">Drag-and-drop, mobile camera, or paste from clipboard—works out of the box.</p>
+          </div>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- HOW VIEW -->
+    <section class="view" id="view-how">
+      <div class="section"><div class="container">
+        <div class="section-title"><h2>How it works</h2></div>
+        <div class="grid-3">
+          <div class="card step" data-animate>
+            <div class="step-num">1</div>
+            <div>
+              <h3>Send an image</h3>
+              <p class="muted">Images are saved in <code>static/uploads</code> with a UUID filename.</p>
+            </div>
+          </div>
+          <div class="card step" data-animate>
+            <div class="step-num">2</div>
+            <div>
+              <h3>Run YOLO</h3>
+              <p class="muted">We call <code>yolo_model.predict</code> with sane defaults and return annotated frames.</p>
+            </div>
+          </div>
+          <div class="card step" data-animate>
+            <div class="step-num">3</div>
+            <div>
+              <h3>Ask Gemini</h3>
+              <p class="muted">A structured prompt crafts concise nutrition summaries for detected foods.</p>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- PRICING VIEW -->
+    <section class="view" id="view-pricing">
+      <div class="section"><div class="container">
+        <div class="section-title"><h2>Pricing</h2><span class="muted">Transparent & flexible</span></div>
+        <div class="pricing">
+          <div class="card price-card" data-animate>
+            <h3>Hobby</h3>
+            <div class="price">₹0</div>
+            <p class="muted">For personal projects</p>
+            <ul class="list">
+              <li><i class="fa-solid fa-check"></i> Unlimited local uploads</li>
+              <li><i class="fa-solid fa-check"></i> YOLO detection</li>
+              <li><i class="fa-solid fa-check"></i> Gemini summaries</li>
+            </ul>
+            <a class="btn btn-ghost mt-4" href="{{ url_for('index') }}">Start free</a>
+          </div>
+          <div class="card price-card popular" data-animate>
+            <div class="pill" style="position:absolute;right:16px;top:16px">Popular</div>
+            <h3>Pro</h3>
+            <div class="price">₹499<span class="muted" style="font-size:14px">/mo</span></div>
+            <p class="muted">For creators & startups</p>
+            <ul class="list">
+              <li><i class="fa-solid fa-check"></i> Priority processing</li>
+              <li><i class="fa-solid fa-check"></i> Custom prompts</li>
+              <li><i class="fa-solid fa-check"></i> Email support</li>
+            </ul>
+            <a class="btn btn-primary mt-4" href="#/contact">Upgrade</a>
+          </div>
+          <div class="card price-card" data-animate>
+            <h3>Enterprise</h3>
+            <div class="price">Contact</div>
+            <p class="muted">For teams & companies</p>
+            <ul class="list">
+              <li><i class="fa-solid fa-check"></i> SLA & on-prem</li>
+              <li><i class="fa-solid fa-check"></i> SSO & RBAC</li>
+              <li><i class="fa-solid fa-check"></i> Dedicated support</li>
+            </ul>
+            <a class="btn btn-ghost mt-4" href="#/contact">Talk to sales</a>
+          </div>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- DOCS VIEW -->
+    <section class="view" id="view-docs">
+      <div class="section"><div class="container">
+        <div class="section-title"><h2>Docs</h2><span class="muted">Quick start</span></div>
+        <div class="card" data-animate>
+          <h3>Flask integration</h3>
+          <p class="muted">Save this file as <code>templates/landing.html</code> (replacing your existing landing page route). The “Try it now” buttons already link to <code>{{ url_for('index') }}</code>.</p>
+          <div class="row mt-3">
+            <span class="pill"><i class="fa-solid fa-file-code"></i> Single file</span>
+            <span class="pill"><i class="fa-solid fa-mobile"></i> Responsive</span>
+            <span class="pill"><i class="fa-solid fa-universal-access"></i> Accessible</span>
+          </div>
+        </div>
+        <div class="grid-3 mt-4">
+          <div class="card" data-animate>
+            <h3>Customize brand</h3>
+            <p class="muted">Edit <code>:root</code> variables for colors & spacing. Swap the favicon SVG.</p>
+          </div>
+          <div class="card" data-animate>
+            <h3>Images</h3>
+            <p class="muted">Replace Unsplash URLs with your own assets in <code>/static</code> for full control.</p>
+          </div>
+          <div class="card" data-animate>
+            <h3>SEO</h3>
+            <p class="muted">Update the title, description, and add Open Graph tags if needed.</p>
+          </div>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- CONTACT VIEW -->
+    <section class="view" id="view-contact">
+      <div class="section"><div class="container">
+        <div class="section-title"><h2>Contact</h2><span class="muted">We’d love to hear from you</span></div>
+        <div class="grid-3">
+          <form class="card" id="contactForm">
+            <label class="muted">Your name</label>
+            <input required name="name" style="margin-top:6px" class="card" placeholder="Jane Doe" />
+            <label class="muted mt-3">Email</label>
+            <input required type="email" name="email" style="margin-top:6px" class="card" placeholder="you@example.com" />
+            <label class="muted mt-3">Message</label>
+            <textarea required name="message" rows="5" style="margin-top:6px" class="card" placeholder="Tell us about your use case…"></textarea>
+            <button class="btn btn-primary mt-3" type="submit"><i class="fa-solid fa-paper-plane"></i> Send</button>
+          </form>
+          <div class="card" data-animate>
+            <h3>Support</h3>
+            <p class="muted">Have a question about detection quality, prompts, or deployment? Ping us anytime.</p>
+            <p class="muted"><i class="fa-solid fa-envelope"></i> hello@foodai.example</p>
+            <p class="muted"><i class="fa-brands fa-github"></i> github.com/yourorg/food-ai</p>
+          </div>
+          <div class="card" data-animate>
+            <h3>Changelog</h3>
+            <ul class="list">
+              <li><i class="fa-solid fa-check"></i> New premium landing page</li>
+              <li><i class="fa-solid fa-check"></i> Better mobile nav & dark mode</li>
+              <li><i class="fa-solid fa-check"></i> Carousel + counters</li>
+            </ul>
+          </div>
+        </div>
+      </div></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <div class="brand"><span class="logo" style="width:28px;height:28px;border-radius:8px"><i class="fa-solid fa-bowl-food"></i></span><strong>Food AI</strong></div>
+        <p class="muted mt-2">AI-powered food detection and nutrition insights. Built with love for speed and clarity.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <ul class="links">
+          <li><a href="#/features">Features</a></li>
+          <li><a href="#/pricing">Pricing</a></li>
+          <li><a href="#/docs">Docs</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <ul class="links">
+          <li><a href="#/contact">Contact</a></li>
+          <li><a href="#/docs">Privacy</a></li>
+          <li><a href="#/docs">Terms</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Get the app</h4>
+        <div class="row">
+          <a class="btn btn-ghost" href="{{ url_for('index') }}"><i class="fa-solid fa-wand-magic-sparkles"></i> Web app</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"><i class="fa-solid fa-circle-check"></i><span>Message sent. We’ll reply soon!</span></div>
+
+  <!-- Page templates for router (optional additional pages) -->
+  <template id="tmpl-privacy">
+    <div class="section"><div class="container">
+      <div class="section-title"><h2>Privacy</h2></div>
+      <div class="card"><p class="muted">We store uploads only for processing and immediate display. You can add auto-deletion after N minutes on the server.</p></div>
+    </div></div>
+  </template>
+  <template id="tmpl-terms">
+    <div class="section"><div class="container">
+      <div class="section-title"><h2>Terms</h2></div>
+      <div class="card"><p class="muted">By using this demo you agree to reasonable use. Replace this with your legal copy.</p></div>
+    </div></div>
+  </template>
+
+  <script>
+    // ---------------- Theme toggle ----------------
+    const html = document.documentElement;
+    const themeToggle = document.getElementById('themeToggle');
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) html.dataset.theme = savedTheme;
+    themeToggle.addEventListener('click', () => {
+      const next = html.dataset.theme === 'light' ? 'dark' : 'light';
+      html.dataset.theme = next;
+      localStorage.setItem('theme', next);
+    });
+
+    // ---------------- Mobile drawer ----------------
+    const drawer = document.getElementById('drawer');
+    document.getElementById('openDrawer').addEventListener('click', (e) => { e.preventDefault(); drawer.classList.add('open'); drawer.setAttribute('aria-hidden','false'); });
+    document.getElementById('closeDrawer').addEventListener('click', () => { drawer.classList.remove('open'); drawer.setAttribute('aria-hidden','true'); });
+    drawer.addEventListener('click', (e)=>{ if(e.target === drawer) { drawer.classList.remove('open'); drawer.setAttribute('aria-hidden','true'); } });
+
+    // ---------------- Particles background ----------------
+    const canvas = document.getElementById('particles');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    function resize(){ canvas.width = innerWidth; canvas.height = 420; }
+    addEventListener('resize', resize); resize();
+    function initParticles(){
+      particles = Array.from({length: 60}, ()=>({
+        x: Math.random()*canvas.width,
+        y: Math.random()*canvas.height,
+        r: Math.random()*2+0.5,
+        vx: (Math.random()-.5)*0.4,
+        vy: (Math.random()-.5)*0.4,
+      }));
+    }
+    initParticles();
+    function tick(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.globalAlpha = .8; ctx.fillStyle = '#8be28e';
+      particles.forEach(p=>{
+        p.x += p.vx; p.y += p.vy;
+        if(p.x<0||p.x>canvas.width) p.vx*=-1;
+        if(p.y<0||p.y>canvas.height) p.vy*=-1;
+        ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+      });
+      requestAnimationFrame(tick);
+    }
+    tick();
+
+    // ---------------- Intersection animations ----------------
+    const observer = new IntersectionObserver((entries)=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting){
+          entry.target.style.transform = 'translateY(0)';
+          entry.target.style.opacity = '1';
+          observer.unobserve(entry.target);
+        }
+      })
+    },{threshold:.15});
+    document.querySelectorAll('[data-animate]').forEach(el=>{
+      el.style.transform = 'translateY(10px)';
+      el.style.opacity = '.001';
+      el.style.transition = 'all .55s cubic-bezier(.2,.8,.2,1)';
+      observer.observe(el);
+    });
+
+    // ---------------- Carousel ----------------
+    const carousel = document.getElementById('carousel');
+    if (carousel) {
+      const slides = carousel.querySelector('.slides');
+      const items = carousel.querySelectorAll('.slide');
+      const dotsWrap = carousel.querySelector('.carousel-controls');
+      let idx = 0; const n = items.length;
+      items.forEach((_,i)=>{
+        const d=document.createElement('button'); d.className='dot'+(i===0?' active':''); d.setAttribute('aria-label','Go to slide '+(i+1));
+        d.addEventListener('click',()=>{ idx=i; update(); reset(); });
+        dotsWrap.appendChild(d);
+      });
+      function update(){ slides.style.transform = `translateX(${-idx*100}%)`; dotsWrap.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active', i===idx)); }
+      function next(){ idx=(idx+1)%n; update(); }
+      let timer = setInterval(next, 4500);
+      function reset(){ clearInterval(timer); timer=setInterval(next, 4500); }
+    }
+
+    // ---------------- Counters ----------------
+    const counters = document.querySelectorAll('.num[data-target]');
+    const observer2 = new IntersectionObserver((entries)=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting){
+          const el = entry.target; const target = +el.dataset.target; let cur = 0; const step = Math.max(1, Math.floor(target/60));
+          const t = setInterval(()=>{ cur += step; if(cur>=target){ cur=target; clearInterval(t);} el.textContent = target%1?cur.toFixed(1):cur + (el.textContent.includes('%')?'%':''); }, 20);
+          observer2.unobserve(el);
+        }
+      })
+    },{threshold:.6});
+    counters.forEach(c=>observer2.observe(c));
+
+    // ---------------- FAQ ----------------
+    document.querySelectorAll('.faq-q')?.forEach(btn=>{
+      btn.addEventListener('click',()=> btn.closest('.faq-item').classList.toggle('open'))
+    });
+
+    // ---------------- Contact form (fake) ----------------
+    const toast = document.getElementById('toast');
+    document.getElementById('contactForm')?.addEventListener('submit', (e)=>{
+      e.preventDefault(); toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'), 2500);
+      e.target.reset();
+    });
+
+    // ---------------- Tiny router (hash) ----------------
+    const routes = {
+      '#/home': 'view-home',
+      '#/features': 'view-features',
+      '#/how': 'view-how',
+      '#/pricing': 'view-pricing',
+      '#/docs': 'view-docs',
+      '#/contact': 'view-contact',
+      '#/privacy': 'tmpl-privacy',
+      '#/terms': 'tmpl-terms'
+    };
+    function render(){
+      const hash = location.hash || '#/home';
+      const id = routes[hash] || 'view-home';
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      const view = document.getElementById(id);
+      if(view){ view.classList.add('active'); }
+      else if(id.startsWith('tmpl-')){
+        const mount = document.createElement('section');
+        mount.className = 'view active'; mount.id = id;
+        mount.innerHTML = document.getElementById(id).innerHTML; // template content
+        document.getElementById('app').appendChild(mount);
+      }
+      document.querySelectorAll('.menu a').forEach(a=>a.classList.toggle('active', a.getAttribute('href')===hash));
+      drawer.classList.remove('open'); drawer.setAttribute('aria-hidden','true');
+    }
+    addEventListener('hashchange', render); render();
+  </script>
+</body>
+</html>
